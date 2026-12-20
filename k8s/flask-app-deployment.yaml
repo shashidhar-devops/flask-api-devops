@@ -50,7 +50,7 @@ spec:
                 configMapKeyRef:
                   name: flask-api-db
                   key: POSTGRES_DB
-            # NEW: RDS address and port come from the ConfigMap (the old "db" Service is gone).
+            # RDS address and port come from the ConfigMap (the old "db" Service is gone).
             - name: POSTGRES_HOST
               valueFrom:
                 configMapKeyRef:
@@ -81,7 +81,7 @@ spec:
               cpu: 10m
               memory: 32Mi
             limits:
-              # CHANGED 100m -> 50m: a pod's quota CPU limit is max(init, sum of containers),
+              # A pod's quota CPU limit is max(init, sum of containers),
               # so 100m here made every Flask pod count as 100m and filled the 600m quota.
               cpu: 50m
               memory: 64Mi
@@ -109,6 +109,21 @@ spec:
             limits:
               memory: "128Mi"
               cpu: "50m"
+          # Traffic only after Flask accepts connections on 5000; removed from the Service if it stops.
+          readinessProbe:
+            tcpSocket:
+              port: flask-app
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          # Restart only if Flask stops accepting connections. Deliberately no DB check:
+          # restarting Flask can't fix RDS.
+          livenessProbe:
+            tcpSocket:
+              port: flask-app
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
           env:
             - name: POSTGRES_HOST
               valueFrom:
@@ -125,7 +140,7 @@ spec:
                 configMapKeyRef:
                   name: flask-api-db
                   key: POSTGRES_PORT
-            # NEW: "require" in the cluster (from the ConfigMap); config.py defaults to "prefer" locally.
+            # "require" in the cluster (from the ConfigMap); config.py defaults to "prefer" locally.
             - name: POSTGRES_SSLMODE
               valueFrom:
                 configMapKeyRef:
