@@ -16,6 +16,11 @@ spec:
         app: postgres-exporter
     spec:
       automountServiceAccountToken: false
+      volumes:
+        # AWS RDS CA bundle (us-east-1) for sslmode=verify-full.
+        - name: rds-ca
+          configMap:
+            name: rds-ca-bundle
       containers:
         - name: postgres-exporter
           image: prometheuscommunity/postgres-exporter:v0.15.0
@@ -26,6 +31,10 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+          volumeMounts:
+            - name: rds-ca
+              mountPath: /etc/rds-ca
+              readOnly: true
           env:
             - name: POSTGRES_HOST
               valueFrom:
@@ -43,8 +52,9 @@ spec:
                   name: flask-api-db
                   key: POSTGRES_DB
             # Host, port, DB and TLS only. No password in the URL.
+            # verify-full: encrypt AND check RDS's certificate against the mounted AWS CA bundle.
             - name: DATA_SOURCE_URI
-              value: "$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)?sslmode=require"
+              value: "$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)?sslmode=verify-full&sslrootcert=/etc/rds-ca/us-east-1-bundle.pem"
             # Passed separately so special characters in the RDS password don't break the URL.
             - name: DATA_SOURCE_USER
               valueFrom:

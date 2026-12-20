@@ -29,6 +29,10 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
+        # AWS RDS CA bundle (us-east-1) for sslmode=verify-full.
+        - name: rds-ca
+          configMap:
+            name: rds-ca-bundle
       initContainers:
         - name: db-check
           image: postgres:15
@@ -102,6 +106,9 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: rds-ca
+              mountPath: /etc/rds-ca
+              readOnly: true
           resources:
             requests:
               memory: "64Mi"
@@ -140,12 +147,17 @@ spec:
                 configMapKeyRef:
                   name: flask-api-db
                   key: POSTGRES_PORT
-            # "require" in the cluster (from the ConfigMap); config.py defaults to "prefer" locally.
+            # "verify-full" in the cluster (from the ConfigMap); config.py defaults to "prefer" locally.
             - name: POSTGRES_SSLMODE
               valueFrom:
                 configMapKeyRef:
                   name: flask-api-db
                   key: POSTGRES_SSLMODE
+            - name: POSTGRES_SSLROOTCERT
+              valueFrom:
+                configMapKeyRef:
+                  name: flask-api-db
+                  key: POSTGRES_SSLROOTCERT
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:

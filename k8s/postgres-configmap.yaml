@@ -7,4 +7,5 @@ data:
   POSTGRES_HOST: db
   POSTGRES_DB: flaskapi
   POSTGRES_PORT: "5432"
-  POSTGRES_SSLMODE: require
+  POSTGRES_SSLMODE: verify-full
+  POSTGRES_SSLROOTCERT: /etc/rds-ca/us-east-1-bundle.pem
