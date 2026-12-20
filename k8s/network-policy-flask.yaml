@@ -11,9 +11,16 @@ spec:
     - Ingress
     - Egress
   ingress:
+    # Classic Load Balancer sends traffic to a node's NodePort, and the node
+    # forwards it to the pod, so the pod sees a node IP. Nodes live only in
+    # the 3 private subnets. Narrowed from 0.0.0.0/0 (least privilege).
     - from:
         - ipBlock:
-            cidr: 0.0.0.0/0
+            cidr: 10.0.0.0/20   # private-a, us-east-1a
+        - ipBlock:
+            cidr: 10.0.16.0/20  # private-b, us-east-1b
+        - ipBlock:
+            cidr: 10.0.32.0/20  # private-c, us-east-1c
       ports:
         - protocol: TCP
           port: 5000
@@ -29,10 +36,15 @@ spec:
         - protocol: TCP
           port: 9100
   egress:
+    # RDS lives in the DB subnet group = the 3 private subnets. Its IP changes on
+    # every rebuild and on Multi-AZ failover, so allow the subnet ranges, not one IP.
     - to:
-        - podSelector:
-            matchLabels:
-              app: db
+        - ipBlock:
+            cidr: 10.0.0.0/20   # private-a, us-east-1a
+        - ipBlock:
+            cidr: 10.0.16.0/20  # private-b, us-east-1b
+        - ipBlock:
+            cidr: 10.0.32.0/20  # private-c, us-east-1c
       ports:
         - protocol: TCP
           port: 5432

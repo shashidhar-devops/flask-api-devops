@@ -1,5 +1,5 @@
 apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+kind: PodMonitor
 metadata:
   name: postgres-monitor
   namespace: monitoring
@@ -8,11 +8,11 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app: db
-  endpoints:
-    - port: metrics
-      path: /metrics
-      interval: 15s
+      app: postgres-exporter
   namespaceSelector:
     matchNames:
       - flask-app
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s

@@ -44,19 +44,30 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: postgres-db-secret
-                  key:  POSTGRES_USER
+                  key: POSTGRES_USER
             - name: POSTGRES_DB
               valueFrom:
                 configMapKeyRef:
                   name: flask-api-db
                   key: POSTGRES_DB
+            # NEW: RDS address and port come from the ConfigMap (the old "db" Service is gone).
+            - name: POSTGRES_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: flask-api-db
+                  key: POSTGRES_HOST
+            - name: POSTGRES_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: flask-api-db
+                  key: POSTGRES_PORT
           command:
             - sh
             - -c
             - |
               count=0
               max_count=30
-              until pg_isready -U $POSTGRES_USER -h db || [ $count -ge $max_count ]; do
+              until pg_isready -U "$POSTGRES_USER" -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -d "$POSTGRES_DB" || [ $count -ge $max_count ]; do
                 echo waiting
                 sleep 2
                 count=$((count+1))
@@ -70,8 +81,10 @@ spec:
               cpu: 10m
               memory: 32Mi
             limits:
-              cpu: 100m
-              memory: 64Mi  
+              # CHANGED 100m -> 50m: a pod's quota CPU limit is max(init, sum of containers),
+              # so 100m here made every Flask pod count as 100m and filled the 600m quota.
+              cpu: 50m
+              memory: 64Mi
       containers:
         - name: flask-web-app
           image: shashiuh/flask-api-devops:2908ae148d47fc24ae8c3a930d7af067bd0beba0
@@ -112,13 +125,19 @@ spec:
                 configMapKeyRef:
                   name: flask-api-db
                   key: POSTGRES_PORT
+            # NEW: "require" in the cluster (from the ConfigMap); config.py defaults to "prefer" locally.
+            - name: POSTGRES_SSLMODE
+              valueFrom:
+                configMapKeyRef:
+                  name: flask-api-db
+                  key: POSTGRES_SSLMODE
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
                   name: postgres-db-secret
-                  key:  POSTGRES_USER
+                  key: POSTGRES_USER
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: postgres-db-secret 
-                  key:  POSTGRES_PASSWORD
+                  name: postgres-db-secret
+                  key: POSTGRES_PASSWORD
