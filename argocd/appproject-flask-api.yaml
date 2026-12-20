@@ -28,5 +28,3 @@ spec:
       kind: NetworkPolicy
     - group: networking.k8s.io
       kind: Ingress
-    - group: bitnami.com
-      kind: SealedSecret
