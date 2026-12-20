@@ -10,4 +10,4 @@ spec:
     limits.cpu: "2.5"
     limits.memory: "5Gi"
     pods: "6"
-    persistentvolumeclaims: "2"
+    persistentvolumeclaims: "0""
