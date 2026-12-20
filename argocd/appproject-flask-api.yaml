@@ -13,15 +13,11 @@ spec:
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
-    - group: storage.k8s.io
-      kind: StorageClass
   namespaceResourceWhitelist:
     - group: ""
       kind: Service
     - group: ""
       kind: ConfigMap
-    - group: ""
-      kind: PersistentVolumeClaim
     - group: ""
       kind: ResourceQuota
     - group: apps
@@ -30,5 +26,7 @@ spec:
       kind: HorizontalPodAutoscaler
     - group: networking.k8s.io
       kind: NetworkPolicy
+    - group: networking.k8s.io
+      kind: Ingress
     - group: bitnami.com
       kind: SealedSecret

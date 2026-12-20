@@ -29,8 +29,10 @@ compactor:
   compaction_interval: 24h
 
 serviceAccount:
-  create: false
+  create: true
   name: loki-s3-sa
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::253264393553:role/flask-api-loki-irsa
 
 deploymentMode: Monolithic
 
