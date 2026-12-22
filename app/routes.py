@@ -34,3 +34,9 @@ def delete_user(user_id):
     db.session.delete(user)
     db.session.commit()
     return jsonify({'message': 'User deleted'}), 200
+
+@api.route('/health', methods=['GET'])
+def health():
+    # Used by the Kubernetes probes and the ALB health check.
+    # No database call: an RDS outage must not fail this check and restart pods.
+    return jsonify(status='ok'), 200

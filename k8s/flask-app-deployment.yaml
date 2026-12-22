@@ -116,21 +116,28 @@ spec:
             limits:
               memory: "128Mi"
               cpu: "50m"
-          # Traffic only after Flask accepts connections on 5000; removed from the Service if it stops.
+          # Traffic only while GET /health returns 200; removed from the Service if it stops.
+          # /health answers without touching the database (app/routes.py).
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /health
               port: flask-app
             initialDelaySeconds: 5
             periodSeconds: 10
+            timeoutSeconds: 2
             failureThreshold: 3
-          # Restart only if Flask stops accepting connections. Deliberately no DB check:
-          # restarting Flask can't fix RDS.
+          # Restart only if Flask itself stops answering. Deliberately no DB check:
+          # restarting Flask can't fix RDS. Window (~60s) is longer than gunicorn's
+          # 30s worker timeout, so gunicorn replaces a hung worker before Kubernetes
+          # restarts the whole pod.
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /health
               port: flask-app
             initialDelaySeconds: 15
             periodSeconds: 10
-            failureThreshold: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           env:
             - name: POSTGRES_HOST
               valueFrom:
