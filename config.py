@@ -26,8 +26,24 @@ class Config:
         + (f"&sslrootcert={POSTGRES_SSLROOTCERT}" if POSTGRES_SSLROOTCERT else "")
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    # Test each pooled connection with "SELECT 1" before use; replace it if dead
-    # (stale after RDS failover, reboot or maintenance).
     SQLALCHEMY_ENGINE_OPTIONS = {
+        # Test each pooled connection with "SELECT 1" before use; replace it if dead
+        # (stale after RDS failover, reboot or maintenance).
         'pool_pre_ping': True,
+        # Passed to the PostgreSQL client (libpq) for every new connection, so a
+        # request fails fast during an RDS outage instead of blocking the worker.
+        'connect_args': {
+            # Give up opening a connection after 5 seconds (default: no limit).
+            'connect_timeout': 5,
+            # Detect a silently dead connection: after 5s of silence, probe every
+            # 2s; 3 unanswered probes (~11s) close the connection.
+            'keepalives': 1,
+            'keepalives_idle': 5,
+            'keepalives_interval': 2,
+            'keepalives_count': 3,
+            # Close the connection if data sent to RDS is unacknowledged for 10s.
+            'tcp_user_timeout': 10000,
+            # RDS cancels any query that runs longer than 5 seconds.
+            'options': '-c statement_timeout=5000',
+        },
     }
