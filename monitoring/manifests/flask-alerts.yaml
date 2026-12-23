@@ -1,0 +1,74 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flask-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: flask-api
+      rules:
+        # Rule 1: no Flask pod is ready, so the app is down for every user.
+        - alert: FlaskNoReadyPods
+          expr: kube_deployment_status_replicas_ready{namespace="flask-app", deployment="flask-app"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            namespace: flask-app
+          annotations:
+            summary: "No Flask pods are ready"
+            description: "The flask-app Deployment has had 0 ready pods for 2 minutes. Users cannot reach the app."
+
+        # Rule 2: more than 5% of user requests fail. /health is left out,
+        # because its constant 200s would hide real errors.
+        - alert: FlaskHigh5xxRate
+          expr: |
+            (
+              sum(rate(flask_http_request_duration_seconds_count{namespace="flask-app", path!="/health", status=~"5.."}[5m]))
+              /
+              sum(rate(flask_http_request_duration_seconds_count{namespace="flask-app", path!="/health"}[5m]))
+            ) > 0.05
+          for: 5m
+          labels:
+            severity: critical
+            namespace: flask-app
+          annotations:
+            summary: "Flask is returning too many 5xx errors"
+            description: "{{ $value | humanizePercentage }} of user requests failed with a 5xx error over the last 5 minutes."
+
+        # Rule 3: the slowest 5% of user requests take longer than 1 second.
+        - alert: FlaskHighLatencyP95
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(flask_http_request_duration_seconds_bucket{namespace="flask-app", path!="/health"}[5m]))
+            ) > 1
+          for: 5m
+          labels:
+            severity: warning
+            namespace: flask-app
+          annotations:
+            summary: "Flask is slow"
+            description: "p95 latency is {{ $value | humanizeDuration }} (limit: 1s)."
+
+        # Rule 4a: the exporter is running but cannot log in to RDS.
+        - alert: DatabaseDown
+          expr: pg_up{namespace="flask-app"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            namespace: flask-app
+          annotations:
+            summary: "Database is down"
+            description: "postgres-exporter has not been able to connect to RDS for 1 minute."
+
+        # Rule 4b: there is no pg_up number at all, so rule 4a can never fire.
+        - alert: DatabaseMetricsMissing
+          expr: absent(pg_up{namespace="flask-app"})
+          for: 2m
+          labels:
+            severity: critical
+            namespace: flask-app
+          annotations:
+            summary: "Database status is unknown"
+            description: "Prometheus has had no pg_up value for 2 minutes. Check the postgres-exporter pod and its connection to RDS."
