@@ -210,3 +210,55 @@ resource "aws_iam_role_policy_attachment" "lb_controller" {
   role       = aws_iam_role.lb_controller.name
   policy_arn = aws_iam_policy.lb_controller.arn
 }
+
+# ==== 5. External Secrets Operator (read-only, Secrets Manager) ====
+resource "aws_iam_policy" "eso" {
+  name        = "flask-api-eso-policy"
+  description = "Read-only access to the flask-api and RDS secrets in Secrets Manager"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret",
+          "secretsmanager:ListSecretVersionIds"
+        ]
+        Resource = [
+          "arn:aws:secretsmanager:us-east-1:253264393553:secret:flask-api/*",
+          "arn:aws:secretsmanager:us-east-1:253264393553:secret:rds!db-*"
+        ]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role" "eso" {
+  name = "flask-api-eso-irsa"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Federated = aws_iam_openid_connect_provider.eks.arn
+        }
+        Action = "sts:AssumeRoleWithWebIdentity"
+        Condition = {
+          StringEquals = {
+            "${local.oidc_issuer}:sub" = "system:serviceaccount:external-secrets:external-secrets"
+            "${local.oidc_issuer}:aud" = "sts.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "eso" {
+  role       = aws_iam_role.eso.name
+  policy_arn = aws_iam_policy.eso.arn
+}
