@@ -63,6 +63,7 @@ resource "helm_release" "argocd_apps" {
           helm = {
             valuesObject = {
               secretName = data.aws_db_instance.main.master_user_secret[0].secret_arn
+              host       = data.aws_db_instance.main.address
             }
           }
         }
