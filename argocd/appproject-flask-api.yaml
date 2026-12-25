@@ -28,3 +28,5 @@ spec:
       kind: NetworkPolicy
     - group: networking.k8s.io
       kind: Ingress
+    - group: external-secrets.io
+      kind: ExternalSecret

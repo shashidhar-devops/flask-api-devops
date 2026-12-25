@@ -1,0 +1,4 @@
+apiVersion: v2
+name: database
+description: Syncs the RDS master credentials from AWS Secrets Manager into the flask-app namespace
+version: 0.1.0

@@ -32,6 +32,10 @@ resource "helm_release" "argocd" {
   })]
 }
 
+data "aws_db_instance" "main" {
+  db_instance_identifier = "flask-api-db"
+}
+
 resource "helm_release" "argocd_apps" {
   name       = "argocd-apps"
   repository = "https://argoproj.github.io/argo-helm"
@@ -49,6 +53,39 @@ resource "helm_release" "argocd_apps" {
 
     applications = {
       "root" = yamldecode(file("${path.module}/../../argocd/root-app.yaml")).spec
+
+      "database" = {
+        project = "flask-api"
+        source = {
+          repoURL        = "https://github.com/shashidhar-devops/flask-api-devops.git"
+          targetRevision = "master"
+          path           = "database"
+          helm = {
+            valuesObject = {
+              secretName = data.aws_db_instance.main.master_user_secret[0].secret_arn
+            }
+          }
+        }
+        destination = {
+          server    = "https://kubernetes.default.svc"
+          namespace = "flask-app"
+        }
+        syncPolicy = {
+          automated = {
+            prune    = true
+            selfHeal = true
+          }
+          syncOptions = ["CreateNamespace=true"]
+          retry = {
+            limit = -1
+            backoff = {
+              duration    = "10s"
+              factor      = 2
+              maxDuration = "3m"
+            }
+          }
+        }
+      }
     }
   })]
 }
