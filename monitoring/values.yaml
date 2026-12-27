@@ -90,3 +90,9 @@ prometheusOperator:
     limits:
       cpu: 100m
       memory: 100Mi
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeEtcd:
+  enabled: false
