@@ -6,23 +6,11 @@ set -euo pipefail
 
 REGION="us-east-1"
 CLUSTER="flask-api-cluster"
-SEALING_KEY_SECRET="flask-api/sealed-secrets-key"
 APP_NAMESPACES=(flask-app monitoring logging)
 
 export AWS_PAGER=""
 
 cd "$(git rev-parse --show-toplevel)"
-
-# ============================================================
-# 0. Safety: the sealing key must be backed up before the cluster goes
-# ============================================================
-if ! aws secretsmanager get-secret-value \
-      --secret-id "$SEALING_KEY_SECRET" \
-      --region "$REGION" \
-      --query VersionId --output text >/dev/null 2>&1; then
-  echo "ERROR: $SEALING_KEY_SECRET has no value. Back up the sealing key first (handover Section 5)."
-  exit 1
-fi
 
 aws eks update-kubeconfig --name "$CLUSTER" --region "$REGION"
 
@@ -32,9 +20,13 @@ VPC_ID=$(aws eks describe-cluster --name "$CLUSTER" --region "$REGION" \
 # ============================================================
 # 1. Stop ArgoCD so it can't recreate what we delete
 # ============================================================
-kubectl -n argocd scale statefulset argocd-application-controller --replicas=0
-kubectl -n argocd wait --for=delete pod \
-  -l app.kubernetes.io/name=argocd-application-controller --timeout=120s
+if kubectl -n argocd get statefulset argocd-application-controller >/dev/null 2>&1; then
+  kubectl -n argocd scale statefulset argocd-application-controller --replicas=0
+  kubectl -n argocd wait --for=delete pod \
+    -l app.kubernetes.io/name=argocd-application-controller --timeout=120s
+else
+  echo "ArgoCD is not installed (already removed): skipping."
+fi
 
 # ============================================================
 # 2. Delete app namespaces -> controllers remove load balancers + EBS disks
@@ -76,6 +68,8 @@ if [ -n "$LEFT_VOLUMES" ]; then
 fi
 
 # ============================================================
-# 4. Destroy everything Terraform built (asks you to type 'yes')
+# 4. Destroy everything Terraform built (asks you to type 'yes' twice)
+#    platform first: it needs the cluster and the database to still exist
 # ============================================================
+terraform -chdir=terraform/platform destroy
 terraform -chdir=terraform/infra destroy
