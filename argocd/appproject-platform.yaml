@@ -37,6 +37,8 @@ spec:
       kind: CustomResourceDefinition
     - group: networking.k8s.io
       kind: IngressClass
+    - group: elbv2.k8s.aws
+      kind: IngressClassParams
     - group: admissionregistration.k8s.io
       kind: MutatingWebhookConfiguration
     - group: admissionregistration.k8s.io
