@@ -16,6 +16,8 @@ spec:
       valuesObject:
         clusterName: flask-api-cluster
         region: us-east-1
+        vpcTags:
+          Name: flask-api-vpc
         serviceAccount:
           create: true
           name: aws-load-balancer-controller
