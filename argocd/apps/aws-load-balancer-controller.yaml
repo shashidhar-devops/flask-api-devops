@@ -16,6 +16,7 @@ spec:
       valuesObject:
         clusterName: flask-api-cluster
         region: us-east-1
+        enableServiceMutatorWebhook: false
         vpcTags:
           Name: flask-api-vpc
         serviceAccount:
