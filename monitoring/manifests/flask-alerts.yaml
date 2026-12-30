@@ -38,10 +38,11 @@ spec:
             description: "{{ $value | humanizePercentage }} of user requests failed with a 5xx error over the last 5 minutes."
 
         # Rule 3: the slowest 5% of user requests take longer than 1 second.
+        # Failed (5xx) requests are left out, because rule 2 already covers them.
         - alert: FlaskHighLatencyP95
           expr: |
             histogram_quantile(0.95,
-              sum by (le) (rate(flask_http_request_duration_seconds_bucket{namespace="flask-app", path!="/health"}[5m]))
+              sum by (le) (rate(flask_http_request_duration_seconds_bucket{namespace="flask-app", path!="/health",status!~"5.."}[5m]))
             ) > 1
           for: 5m
           labels:
