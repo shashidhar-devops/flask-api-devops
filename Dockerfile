@@ -15,4 +15,4 @@ RUN pip uninstall -y setuptools wheel
 COPY --chown=appuser:appuser . .
 USER appuser
 EXPOSE 5000
-CMD ["gunicorn", "--workers=1", "--threads=4", "--keep-alive=65","--no-control-socket", "-b", "0.0.0.0:5000", "run:app"]
+CMD ["gunicorn", "--workers=1", "--threads=4", "--keep-alive=65", "--access-logfile=-", "--no-control-socket", "-b", "0.0.0.0:5000", "run:app"]
