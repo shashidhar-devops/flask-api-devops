@@ -91,7 +91,7 @@ spec:
               memory: 64Mi
       containers:
         - name: flask-web-app
-          image: shashiuh/flask-api-devops:468caa5e466d42d04bf87dcc50b89ed33683e273
+          image: shashiuh/flask-api-devops:c40d4f197aa9364612ae307a2ea6fa472c34e1c2
           imagePullPolicy: Always
           securityContext:
             readOnlyRootFilesystem: true
